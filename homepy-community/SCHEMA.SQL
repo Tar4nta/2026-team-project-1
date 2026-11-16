@@ -1,5 +1,5 @@
 -- 1. 데이터베이스 생성 (utf8mb4 적용)
-CREATE DATABASE IF NOT EXISTS minihompy_db
+CREATE DATABASE IF NOT EXISTS homepy_db
   CHARACTER SET utf8mb4
   COLLATE utf8mb4_unicode_ci;
 
