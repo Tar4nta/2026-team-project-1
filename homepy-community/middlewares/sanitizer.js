@@ -1,4 +1,9 @@
-const sanitizeHtml = require('sanitize-html');
+const createDOMPurify = require('dompurify');
+const { JSDOM } = require('jsdom');
+
+// AWS 서버 메모리 절약을 위해 JSDOM 인스턴스는 서버 시작 시 1회만 생성
+const window = new JSDOM('').window;
+const DOMPurify = createDOMPurify(window);
 
 const MAX_HTML_LENGTH = 50000; // 50KB
 const MAX_CSS_LENGTH = 30000;  // 30KB
@@ -20,30 +25,18 @@ function sanitizeHompyCode(req, res, next) {
     });
   }
 
-  // 1. HTML 정제: script, iframe, object 및 on* 인라인 이벤트 제거
-  const cleanHtml = sanitizeHtml(html_content, {
-    allowedTags: [
-      'div', 'span', 'p', 'br', 'hr',
-      'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
-      'strong', 'b', 'em', 'i', 'u', 's', 'del', 'mark', 'small',
-      'ul', 'ol', 'li', 'dl', 'dt', 'dd',
-      'table', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td',
-      'a', 'img', 'blockquote', 'pre', 'code', 'marquee', 'center'
+  // 1. DOMPurify를 이용한 HTML 정제 (XSS 및 스크립트 원천 차단)
+  const cleanHtml = DOMPurify.sanitize(html_content, {
+    ADD_TAGS: ['marquee', 'center'], // 레트로 미니홈피용 태그 허용
+    FORBID_TAGS: [
+      'script', 'style', 'iframe', 'frame', 'frameset',
+      'object', 'embed', 'applet', 'form', 'input',
+      'textarea', 'button', 'select', 'meta', 'link', 'base'
     ],
-    allowedAttributes: {
-      '*': ['class', 'id', 'style', 'title', 'align'],
-      'a': ['href', 'target', 'rel'],
-      'img': ['src', 'alt', 'width', 'height'],
-      'marquee': ['direction', 'scrollamount', 'behavior']
-    },
-    allowedSchemes: ['http', 'https'],
-    allowedSchemesByTag: {
-      img: ['http', 'https']
-    },
-    disallowedTagsMode: 'discard'
+    ALLOW_DATA_ATTR: false
   });
 
-  // 2. CSS 정제: 스크립트 실행 패턴 및 전체 화면 침범(fixed 등) 차단
+  // 2. CSS 정제: 스크립트 실행 패턴 및 전체 화면 배너 침범(fixed 등) 차단
   const cleanCss = css_content
     .replace(/<\/style/gi, '')
     .replace(/@import\s+[^;]+;?/gi, '')
