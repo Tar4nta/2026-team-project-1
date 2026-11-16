@@ -1,1 +1,147 @@
-<h1>Git Test</h1>
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>익명 커뮤니티</title>
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+
+  <!-- 1. 상단 헤더 -->
+  <header class="sys-header">
+    <a href="./index.html" class="header-logo">익명 커뮤니티</a>
+    <div id="header-auth-slot"></div>
+  </header>
+
+  <main class="sys-main">
+    
+    <!-- 2. 히어로 섹션 영역 -->
+    <section class="hero-section">
+      <h1 class="hero-title">익명 커뮤니티</h1>
+      <button type="button" id="btn-open-create-modal" class="btn btn-orange btn-create-hompy">
+        홈피 생성
+      </button>
+    </section>
+
+    <!-- 익명 커뮤니티 게시판 UI -->
+    <section>
+      <div class="board-toolbar">
+        <div class="tag-filter-bar" id="tag-filter-bar">
+          <button type="button" class="tag-tab active" data-tag="자유">자유</button>
+          <button type="button" class="tag-tab" data-tag="홈피">홈피</button>
+          <button type="button" class="tag-tab" data-tag="질문">질문</button>
+          <button type="button" class="tag-tab" data-tag="토론">토론</button>
+        </div>
+        <button type="button" id="btn-open-write-modal" class="btn" style="display:none;">
+          글쓰기
+        </button>
+      </div>
+
+      <table class="brutal-table">
+        <thead>
+          <tr>
+            <th style="width: 85px;">태그</th>
+            <th>제목</th>
+            <th style="width: 145px;">작성자</th>
+            <th style="width: 140px;">작성일</th>
+          </tr>
+        </thead>
+        <tbody id="board-tbody"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <!-- 3. 푸터 영역 -->
+  <footer class="sys-footer">
+    <div class="footer-inner">
+      <div style="font-family:var(--font-mono); font-weight:700;">
+        © 2026 익명 커뮤니티
+      </div>
+      <div style="display:flex; align-items:center; gap:10px;">
+        <span class="footer-security-badge">보안정책: HTML/CSS 샌드박스 격리 · JS 차단</span>
+        <a href="#" class="btn btn-sm">TOP ↑</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- 홈피 생성 모달 UI -->
+  <div class="modal-backdrop" id="modal-create-account">
+    <div class="modal-box">
+      <div class="modal-header">
+        <span>홈피 생성</span>
+        <button type="button" class="btn btn-sm" data-close-modal="modal-create-account">닫기</button>
+      </div>
+      <div class="form-field">
+        <label>식별코드</label>
+        <div style="display:flex; gap:6px;">
+          <input type="text" id="issued-login-code" class="input-box" readonly style="font-family:var(--font-mono); font-weight:900;" />
+          <button type="button" id="btn-copy-issued-code" class="btn">복사</button>
+        </div>
+      </div>
+      <div class="form-field">
+        <label>ID</label>
+        <input type="text" id="issued-public-id" class="input-box" readonly style="font-family:var(--font-mono); font-weight:700;" />
+      </div>
+      <div class="form-field">
+        <label>비밀번호</label>
+        <input type="password" id="create-password" class="input-box" placeholder="비밀번호를 입력하세요" />
+      </div>
+      <button type="button" id="btn-complete-create" class="btn btn-orange" style="width:100%; padding:12px;">
+        완료
+      </button>
+    </div>
+  </div>
+
+  <!-- 글쓰기 / 수정 모달 UI -->
+  <div class="modal-backdrop" id="modal-post-form">
+    <div class="modal-box">
+      <div class="modal-header">
+        <span id="post-form-title">글쓰기</span>
+        <button type="button" class="btn btn-sm" data-close-modal="modal-post-form">닫기</button>
+      </div>
+      <input type="hidden" id="editing-post-id" />
+      <div class="form-field">
+        <label>태그</label>
+        <select id="post-tag-select" class="select-box">
+          <option value="자유">자유</option>
+          <option value="홈피">홈피</option>
+          <option value="질문">질문</option>
+          <option value="토론">토론</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label>제목</label>
+        <input type="text" id="post-title-input" class="input-box" placeholder="제목을 입력하세요" />
+      </div>
+      <div class="form-field">
+        <label>내용</label>
+        <textarea id="post-content-input" class="textarea-box" rows="7" placeholder="내용을 입력하세요"></textarea>
+      </div>
+      <button type="button" id="btn-submit-post" class="btn btn-orange" style="width:100%; padding:11px;">
+        완료
+      </button>
+    </div>
+  </div>
+
+  <!-- 게시글 상세 보기 모달 UI -->
+  <div class="modal-backdrop" id="modal-post-detail">
+    <div class="modal-box">
+      <div class="modal-header">
+        <span id="detail-tag" class="tag-badge">태그</span>
+        <button type="button" class="btn btn-sm" data-close-modal="modal-post-detail">닫기</button>
+      </div>
+      <h3 id="detail-title" style="margin:0 0 10px; font-size:18px;"></h3>
+      <div class="detail-meta">
+        <span>작성자: <a id="detail-author-link" href="#"></a></span>
+        <span id="detail-date" style="font-family:var(--font-mono);"></span>
+      </div>
+      <div id="detail-content" class="detail-body"></div>
+      <div id="detail-owner-actions" style="display:flex; justify-content:flex-end; gap:8px;"></div>
+    </div>
+  </div>
+
+  <script src="./js/api.js"></script>
+  <script src="./js/board.js"></script>
+</body>
+</html>
