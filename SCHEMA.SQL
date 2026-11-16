@@ -3,7 +3,7 @@ CREATE DATABASE IF NOT EXISTS minihompy_db
   CHARACTER SET utf8mb4
   COLLATE utf8mb4_unicode_ci;
 
-USE minihompy_db;
+USE hompy_db;
 
 -- 2. 사용자 계정 테이블
 CREATE TABLE users (
