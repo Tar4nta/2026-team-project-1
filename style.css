@@ -1,0 +1,474 @@
+:root {
+  --bg-beige: #F4F1EA;
+  --ink-black: #111111;
+  --accent-orange: #FF3B00;
+  --accent-blue: #0000FF;
+  --surface-white: #FFFFFF;
+
+  --border-thin: 1px solid #111111;
+  --border-std: 2px solid #111111;
+  --shadow-solid: 4px 4px 0px #111111;
+
+  --font-sans: 'Pretendard', 'Malgun Gothic', 'Dotum', sans-serif;
+  --font-mono: 'Courier New', Consolas, monospace;
+}
+
+* {
+  box-sizing: border-box;
+  border-radius: 0 !important;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+  background-color: var(--bg-beige);
+  color: var(--ink-black);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+}
+
+a {
+  color: var(--accent-blue);
+  text-decoration: underline;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+a:hover {
+  background-color: var(--ink-black);
+  color: var(--bg-beige);
+}
+
+/* 공통 버튼 및 입력창 */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 14px;
+  background-color: var(--surface-white);
+  color: var(--ink-black);
+  border: var(--border-std);
+  box-shadow: var(--shadow-solid);
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: 13px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.btn:hover {
+  background-color: var(--ink-black);
+  color: var(--bg-beige);
+}
+
+.btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0px var(--ink-black);
+}
+
+.btn-orange {
+  background-color: var(--accent-orange);
+  color: #FFFFFF;
+}
+
+.btn-orange:hover {
+  background-color: var(--ink-black);
+  color: #FFFFFF;
+}
+
+.btn-sm {
+  padding: 4px 10px;
+  font-size: 12px;
+  box-shadow: 2px 2px 0px var(--ink-black);
+}
+
+.input-box, .select-box, .textarea-box {
+  padding: 7px 10px;
+  border: var(--border-std);
+  background-color: var(--surface-white);
+  color: var(--ink-black);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  outline: none;
+}
+
+/* 1. 상단 헤더 */
+.sys-header {
+  width: 100%;
+  background-color: var(--bg-beige);
+  border-bottom: var(--border-std);
+  padding: 12px 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.header-logo {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 900;
+  color: var(--ink-black);
+  text-decoration: none;
+  padding: 4px 10px;
+  border: var(--border-std);
+  background-color: var(--surface-white);
+}
+
+.header-logo:hover {
+  background-color: var(--ink-black);
+  color: var(--bg-beige);
+}
+
+.header-login-form {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.header-login-form .input-box {
+  width: 135px;
+  padding: 5px 8px;
+  font-family: var(--font-mono);
+}
+
+.header-session-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+
+.copyable-code {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-mono);
+  font-weight: 800;
+  background-color: var(--surface-white);
+  border: var(--border-thin);
+  padding: 2px 7px;
+  cursor: pointer;
+}
+
+.copyable-code:hover {
+  background-color: var(--ink-black);
+  color: var(--bg-beige);
+}
+
+/* 2. 히어로 섹션 영역 */
+.sys-main {
+  flex: 1;
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 28px 20px 64px;
+}
+
+.hero-section {
+  text-align: center;
+  padding: 36px 20px 44px;
+  border-bottom: var(--border-std);
+  margin-bottom: 32px;
+}
+
+.hero-title {
+  font-size: clamp(38px, 6.5vw, 68px);
+  font-weight: 900;
+  letter-spacing: -2px;
+  line-height: 1.05;
+  margin: 0 0 24px;
+}
+
+.btn-create-hompy {
+  font-size: 18px;
+  padding: 15px 34px;
+  border: var(--border-std);
+  box-shadow: var(--shadow-solid);
+}
+
+/* 익명 커뮤니티 게시판 UI */
+.board-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.tag-filter-bar {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.tag-tab {
+  padding: 6px 16px;
+  border: var(--border-std);
+  background-color: var(--surface-white);
+  color: var(--ink-black);
+  font-weight: 800;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.tag-tab.active {
+  background-color: var(--ink-black);
+  color: var(--bg-beige);
+}
+
+.brutal-table {
+  width: 100%;
+  border-collapse: collapse;
+  background-color: var(--surface-white);
+  border: var(--border-std);
+  box-shadow: var(--shadow-solid);
+}
+
+.brutal-table th, .brutal-table td {
+  border: var(--border-std);
+  padding: 11px 12px;
+  text-align: left;
+}
+
+.brutal-table th {
+  background-color: var(--bg-beige);
+  font-weight: 900;
+  font-size: 13px;
+}
+
+.tag-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border: var(--border-thin);
+  background-color: var(--bg-beige);
+  font-size: 11px;
+  font-weight: 900;
+}
+
+/* 모달 UI */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(17, 17, 17, 0.7);
+  display: none;
+  justify-content: center;
+  align-items: center;
+  padding: 16px;
+  z-index: 1000;
+}
+
+.modal-backdrop.open {
+  display: flex;
+}
+
+.modal-box {
+  width: 100%;
+  max-width: 540px;
+  background-color: var(--bg-beige);
+  border: var(--border-std);
+  box-shadow: var(--shadow-solid);
+  padding: 22px;
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 12px;
+  margin-bottom: 16px;
+  border-bottom: var(--border-std);
+  font-size: 17px;
+  font-weight: 900;
+}
+
+.form-field {
+  margin-bottom: 14px;
+}
+
+.form-field label {
+  display: block;
+  font-weight: 800;
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+
+.form-field .input-box,
+.form-field .select-box,
+.form-field .textarea-box {
+  width: 100%;
+}
+
+.detail-meta {
+  font-size: 12px;
+  padding-bottom: 10px;
+  margin-bottom: 14px;
+  border-bottom: var(--border-thin);
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.detail-body {
+  background-color: var(--surface-white);
+  border: var(--border-std);
+  padding: 16px;
+  min-height: 140px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  margin-bottom: 16px;
+}
+
+/* 홈피 페이지 & 홈피 꾸미기 UI */
+.hompy-control-bar {
+  background-color: var(--surface-white);
+  border: var(--border-std);
+  box-shadow: var(--shadow-solid);
+  padding: 14px 18px;
+  margin-bottom: 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.editor-panel {
+  display: none;
+  background-color: var(--bg-beige);
+  border: var(--border-std);
+  box-shadow: var(--shadow-solid);
+  padding: 18px;
+  margin-bottom: 24px;
+}
+
+.editor-panel.open {
+  display: block;
+}
+
+.editor-top-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.share-toggle-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background-color: var(--surface-white);
+  border: var(--border-std);
+  padding: 5px 10px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+/* 좌·우 2단 분할 (모바일에서는 상·하 1단으로 자동 전환) */
+.code-editor-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+@media (max-width: 768px) {
+  .code-editor-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.code-input {
+  width: 100%;
+  height: 230px;
+  padding: 12px;
+  border: var(--border-std);
+  background-color: var(--surface-white);
+  color: var(--ink-black);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.45;
+  resize: vertical;
+  outline: none;
+}
+
+/* 중앙 유저 커스텀 캔버스 */
+.hompy-canvas-box {
+  border: var(--border-std);
+  box-shadow: var(--shadow-solid);
+  background-color: var(--surface-white);
+  margin-bottom: 28px;
+}
+
+.user-custom-iframe {
+  width: 100%;
+  min-height: 460px;
+  border: none;
+  display: block;
+  background-color: #FFFFFF;
+}
+
+/* 하단 방명록 영역 (관리자 고정) */
+.guestbook-box {
+  background-color: var(--surface-white);
+  border: var(--border-std);
+  box-shadow: var(--shadow-solid);
+  padding: 20px;
+}
+
+.guestbook-form {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.guestbook-form .input-box {
+  flex: 1;
+}
+
+.guestbook-item {
+  border-top: var(--border-thin);
+  padding: 11px 4px;
+}
+
+/* 3. 푸터 영역 */
+.sys-footer {
+  width: 100%;
+  background-color: var(--bg-beige);
+  border-top: var(--border-std);
+  padding: 18px 24px;
+  font-size: 12px;
+}
+
+.footer-inner {
+  max-width: 960px;
+  margin: 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.footer-security-badge {
+  padding: 3px 7px;
+  border: var(--border-thin);
+  background-color: var(--surface-white);
+  font-family: var(--font-mono);
+  font-weight: 800;
+  font-size: 11px;
+}

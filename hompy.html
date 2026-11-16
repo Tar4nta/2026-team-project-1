@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>홈피 — 익명 커뮤니티</title>
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+
+  <!-- 상단 헤더 -->
+  <header class="sys-header">
+    <a href="./index.html" class="header-logo">익명 커뮤니티</a>
+    <div id="header-auth-slot"></div>
+  </header>
+
+  <main class="sys-main">
+    
+    <!-- 1. 상단 시스템 컨트롤 바 -->
+    <section class="hompy-control-bar">
+      <div>
+        <strong id="hompy-title" style="font-size:18px;"></strong>
+      </div>
+      <div id="hompy-control-buttons" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
+    </section>
+
+    <!-- 홈피 꾸미기 UI -->
+    <section id="editor-panel" class="editor-panel">
+      <div class="editor-top-row">
+        <strong>홈피 꾸미기</strong>
+        <label class="share-toggle-box">
+          <input type="checkbox" id="checkbox-share-design" />
+          <span>디자인 공유 허용</span>
+        </label>
+      </div>
+
+      <div class="code-editor-grid">
+        <div>
+          <label style="display:block; font-weight:800; margin-bottom:4px;">HTML 코드</label>
+          <textarea id="input-custom-html" class="code-input" spellcheck="false"></textarea>
+        </div>
+        <div>
+          <label style="display:block; font-weight:800; margin-bottom:4px;">CSS 코드</label>
+          <textarea id="input-custom-css" class="code-input" spellcheck="false"></textarea>
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" id="btn-close-editor" class="btn">닫기</button>
+        <button type="button" id="btn-save-editor" class="btn btn-orange">저장하기</button>
+      </div>
+    </section>
+
+    <!-- 2. 중앙 유저 커스텀 캔버스 -->
+    <section class="hompy-canvas-box">
+      <iframe id="user-custom-iframe" class="user-custom-iframe" sandbox=""></iframe>
+    </section>
+
+    <!-- 3. 하단 방명록 영역 (관리자 고정) -->
+    <section class="guestbook-box">
+      <h3 style="margin:0 0 12px; font-size:16px;">방명록</h3>
+      <form id="guestbook-form" class="guestbook-form">
+        <input type="text" id="guestbook-text-input" class="input-box" placeholder="방명록을 입력하세요" required />
+        <button type="submit" class="btn">작성</button>
+      </form>
+      <div id="guestbook-list-slot"></div>
+    </section>
+
+  </main>
+
+  <!-- 푸터 영역 -->
+  <footer class="sys-footer">
+    <div class="footer-inner">
+      <div style="font-family:var(--font-mono); font-weight:700;">
+        © 2026 익명 커뮤니티
+      </div>
+      <div style="display:flex; align-items:center; gap:10px;">
+        <span class="footer-security-badge">보안정책: HTML/CSS 샌드박스 격리 · JS 차단</span>
+        <a href="#" class="btn btn-sm">TOP ↑</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="./js/security.js"></script>
+  <script src="./js/hompy.js"></script>
+</body>
+</html>
