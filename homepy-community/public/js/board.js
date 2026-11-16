@@ -1,6 +1,6 @@
-let currentUser = null; // 로그인 시: { publicId, loginCode }
+let currentUser = null; // { publicId, loginCode }
 let activeTag = '자유';
-let currentPosts = [];  // [{ id, tag, title, content, authorPublicId, createdAt }]
+let currentPosts = [];
 let currentDetailPost = null;
 
 function openModal(id) {
@@ -15,6 +15,18 @@ function copyTextToClipboard(text, message) {
   navigator.clipboard.writeText(text).then(() => {
     alert(message);
   });
+}
+
+function formatDate(dateStr) {
+  if (!dateStr) return '';
+  const d = new Date(dateStr);
+  if (Number.isNaN(d.getTime())) return String(dateStr);
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  const hh = String(d.getHours()).padStart(2, '0');
+  const min = String(d.getMinutes()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd} ${hh}:${min}`;
 }
 
 // 모달 닫기 버튼 연결
@@ -41,7 +53,22 @@ function renderHeader() {
 
     document.getElementById('header-login-form').addEventListener('submit', async (e) => {
       e.preventDefault();
-      // 백엔드 로그인 API 연동 영역 (Api.request 활용)
+      const login_code = document.getElementById('login-code-field').value.trim();
+      const password = document.getElementById('login-pw-field').value;
+
+      try {
+        const res = await Api.request('/api/auth/login', {
+          method: 'POST',
+          body: JSON.stringify({ login_code, password })
+        });
+        currentUser = {
+          publicId: res.user.public_id,
+          loginCode: res.user.login_code
+        };
+        renderHeader();
+      } catch (err) {
+        alert(err.message);
+      }
     });
   } else {
     writeBtn.style.display = 'inline-flex';
@@ -61,57 +88,99 @@ function renderHeader() {
     });
 
     document.getElementById('btn-header-logout').addEventListener('click', async () => {
-      // 백엔드 로그아웃 API 연동 영역 (Api.request 활용)
+      try {
+        await Api.request('/api/auth/logout', { method: 'POST' });
+      } catch (err) {
+        console.error(err);
+      }
       currentUser = null;
       renderHeader();
     });
   }
 }
 
-// 2. 홈피 생성 모달 UI
+// 2. 홈피 생성 모달 UI (백엔드 /api/auth/generate-code & /api/auth/register 연동)
 document.getElementById('btn-open-create-modal').addEventListener('click', async () => {
-  // 백엔드 식별코드 및 ID 발급 API 연동 영역 (Api.request 활용)
-  document.getElementById('issued-login-code').value = '';
-  document.getElementById('issued-public-id').value = '';
+  document.getElementById('issued-login-code').value = '발급 중...';
+  document.getElementById('issued-public-id').value = '발급 중...';
+  document.getElementById('issued-code-warning').textContent = '';
   document.getElementById('create-password').value = '';
   openModal('modal-create-account');
+
+  try {
+    const res = await Api.request('/api/auth/generate-code', { method: 'POST' });
+    document.getElementById('issued-login-code').value = res.login_code;
+    document.getElementById('issued-public-id').value = res.public_id;
+    document.getElementById('issued-code-warning').textContent =
+      `⚠ ${res.warning || '식별코드 유실 시 계정 찾기 불가능'}`;
+  } catch (err) {
+    alert(err.message);
+    closeModal('modal-create-account');
+  }
 });
 
 document.getElementById('btn-copy-issued-code').addEventListener('click', () => {
   const code = document.getElementById('issued-login-code').value;
-  if (!code) return;
+  if (!code || code === '발급 중...') return;
   copyTextToClipboard(code, `식별코드가 복사되었습니다.\n${code}`);
 });
 
 document.getElementById('btn-complete-create').addEventListener('click', async () => {
-  const loginCode = document.getElementById('issued-login-code').value;
-  const publicId = document.getElementById('issued-public-id').value;
+  const login_code = document.getElementById('issued-login-code').value;
+  const public_id = document.getElementById('issued-public-id').value;
   const password = document.getElementById('create-password').value.trim();
 
-  if (!password) {
-    alert('비밀번호를 입력해 주세요.');
+  if (!password || password.length < 4) {
+    alert('비밀번호를 4자 이상 입력해 주세요.');
     return;
   }
 
-  // 백엔드 계정 생성 완료 API 연동 영역 (Api.request 활용)
+  try {
+    const res = await Api.request('/api/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({ login_code, public_id, password })
+    });
+    currentUser = {
+      publicId: res.user.public_id,
+      loginCode: res.user.login_code
+    };
+    closeModal('modal-create-account');
+    renderHeader();
+  } catch (err) {
+    alert(err.message);
+  }
 });
 
-// 3. 익명 커뮤니티 게시판 UI
+// 3. 익명 커뮤니티 게시판 UI (백엔드 /api/posts 연동)
+async function loadPosts(tag) {
+  try {
+    const res = await Api.request(`/api/posts?tag=${encodeURIComponent(tag)}&page=1`);
+    currentPosts = res.posts.map(post => ({
+      id: post.id,
+      tag: post.tag,
+      title: post.title,
+      attachHompy: Boolean(post.attach_hompy),
+      authorPublicId: post.author_public_id,
+      createdAt: formatDate(post.created_at)
+    }));
+    renderBoard();
+  } catch (err) {
+    alert(err.message);
+  }
+}
+
 document.getElementById('tag-filter-bar').addEventListener('click', (e) => {
   if (!e.target.classList.contains('tag-tab')) return;
   document.querySelectorAll('.tag-tab').forEach(btn => btn.classList.remove('active'));
   e.target.classList.add('active');
   activeTag = e.target.dataset.tag;
-
-  // 백엔드 태그별 게시글 조회 API 연동 영역 (Api.request 활용)
-  renderBoard();
+  loadPosts(activeTag);
 });
 
 function renderBoard() {
   const tbody = document.getElementById('board-tbody');
-  const filtered = currentPosts.filter(post => post.tag === activeTag);
 
-  if (filtered.length === 0) {
+  if (currentPosts.length === 0) {
     tbody.innerHTML = `
       <tr>
         <td colspan="4" style="text-align:center; padding:32px;">
@@ -122,14 +191,20 @@ function renderBoard() {
     return;
   }
 
-  tbody.innerHTML = filtered.map(post => `
-    <tr>
-      <td><span class="tag-badge">${Security.escapeText(post.tag)}</span></td>
-      <td><a class="post-title-link" data-post-id="${Security.escapeText(post.id)}">${Security.escapeText(post.title)}</a></td>
-      <td><a href="./hompy.html?id=${encodeURIComponent(post.authorPublicId)}">${Security.escapeText(post.authorPublicId)}</a></td>
-      <td style="font-family:var(--font-mono); font-size:12px;">${Security.escapeText(post.createdAt)}</td>
-    </tr>
-  `).join('');
+  tbody.innerHTML = currentPosts.map(post => {
+    const authorCell = post.attachHompy
+      ? `<a href="./hompy.html?id=${encodeURIComponent(post.authorPublicId)}">${Security.escapeText(post.authorPublicId)}</a>`
+      : `<span>${Security.escapeText(post.authorPublicId)}</span>`;
+
+    return `
+      <tr>
+        <td><span class="tag-badge">${Security.escapeText(post.tag)}</span></td>
+        <td><a class="post-title-link" data-post-id="${Security.escapeText(post.id)}">${Security.escapeText(post.title)}</a></td>
+        <td>${authorCell}</td>
+        <td style="font-family:var(--font-mono); font-size:12px;">${Security.escapeText(post.createdAt)}</td>
+      </tr>
+    `;
+  }).join('');
 }
 
 document.getElementById('board-tbody').addEventListener('click', (e) => {
@@ -138,34 +213,52 @@ document.getElementById('board-tbody').addEventListener('click', (e) => {
   openDetailModal(link.dataset.postId);
 });
 
-// 4. 게시글 상세 보기 및 수정 모달 UI
-function openDetailModal(postId) {
-  const post = currentPosts.find(p => String(p.id) === String(postId));
-  if (!post) return;
-  currentDetailPost = post;
+// 4. 게시글 상세 보기 및 수정/삭제 모달 UI
+async function openDetailModal(postId) {
+  try {
+    const res = await Api.request(`/api/posts/${encodeURIComponent(postId)}`);
+    const post = {
+      id: res.post.id,
+      tag: res.post.tag,
+      title: res.post.title,
+      content: res.post.content,
+      attachHompy: Boolean(res.post.attach_hompy),
+      authorPublicId: res.post.author_public_id,
+      createdAt: formatDate(res.post.created_at),
+      isAuthor: Boolean(res.post.is_author)
+    };
+    currentDetailPost = post;
 
-  document.getElementById('detail-tag').textContent = post.tag;
-  document.getElementById('detail-title').textContent = post.title;
-  const authorLink = document.getElementById('detail-author-link');
-  authorLink.textContent = post.authorPublicId;
-  authorLink.href = `./hompy.html?id=${encodeURIComponent(post.authorPublicId)}`;
-  document.getElementById('detail-date').textContent = post.createdAt;
-  document.getElementById('detail-content').textContent = post.content;
+    document.getElementById('detail-tag').textContent = post.tag;
+    document.getElementById('detail-title').textContent = post.title;
 
-  const actionsDiv = document.getElementById('detail-owner-actions');
-  if (currentUser && currentUser.publicId === post.authorPublicId) {
-    actionsDiv.innerHTML = `
-      <button type="button" id="btn-edit-post" class="btn btn-sm">수정</button>
-      <button type="button" id="btn-delete-post" class="btn btn-orange btn-sm">삭제</button>
-    `;
+    const authorSlot = document.getElementById('detail-author-slot');
+    if (post.attachHompy) {
+      authorSlot.innerHTML = `작성자: <a href="./hompy.html?id=${encodeURIComponent(post.authorPublicId)}">${Security.escapeText(post.authorPublicId)}</a>`;
+    } else {
+      authorSlot.innerHTML = `작성자: <strong>${Security.escapeText(post.authorPublicId)}</strong>`;
+    }
 
-    document.getElementById('btn-edit-post').addEventListener('click', switchToEditModal);
-    document.getElementById('btn-delete-post').addEventListener('click', () => handleDeletePost(post.id));
-  } else {
-    actionsDiv.innerHTML = '';
+    document.getElementById('detail-date').textContent = post.createdAt;
+    document.getElementById('detail-content').textContent = post.content;
+
+    const actionsDiv = document.getElementById('detail-owner-actions');
+    if (post.isAuthor || (currentUser && currentUser.publicId === post.authorPublicId)) {
+      actionsDiv.innerHTML = `
+        <button type="button" id="btn-edit-post" class="btn btn-sm">수정</button>
+        <button type="button" id="btn-delete-post" class="btn btn-orange btn-sm">삭제</button>
+      `;
+
+      document.getElementById('btn-edit-post').addEventListener('click', switchToEditModal);
+      document.getElementById('btn-delete-post').addEventListener('click', () => handleDeletePost(post.id));
+    } else {
+      actionsDiv.innerHTML = '';
+    }
+
+    openModal('modal-post-detail');
+  } catch (err) {
+    alert(err.message);
   }
-
-  openModal('modal-post-detail');
 }
 
 document.getElementById('btn-open-write-modal').addEventListener('click', () => {
@@ -174,6 +267,7 @@ document.getElementById('btn-open-write-modal').addEventListener('click', () => 
   document.getElementById('post-tag-select').value = activeTag;
   document.getElementById('post-title-input').value = '';
   document.getElementById('post-content-input').value = '';
+  document.getElementById('post-attach-hompy').checked = true;
   openModal('modal-post-form');
 });
 
@@ -186,6 +280,7 @@ function switchToEditModal() {
   document.getElementById('post-tag-select').value = currentDetailPost.tag;
   document.getElementById('post-title-input').value = currentDetailPost.title;
   document.getElementById('post-content-input').value = currentDetailPost.content;
+  document.getElementById('post-attach-hompy').checked = currentDetailPost.attachHompy;
   openModal('modal-post-form');
 }
 
@@ -194,25 +289,69 @@ document.getElementById('btn-submit-post').addEventListener('click', async () =>
   const tag = document.getElementById('post-tag-select').value;
   const title = document.getElementById('post-title-input').value.trim();
   const content = document.getElementById('post-content-input').value.trim();
+  const attach_hompy = document.getElementById('post-attach-hompy').checked;
 
   if (!title || !content) {
     alert('제목과 내용을 모두 입력해 주세요.');
     return;
   }
 
-  // 백엔드 게시글 등록/수정 API 연동 영역 (Api.request 활용)
-  closeModal('modal-post-form');
-  renderBoard();
+  try {
+    if (editId) {
+      await Api.request(`/api/posts/${encodeURIComponent(editId)}`, {
+        method: 'PUT',
+        body: JSON.stringify({ tag, title, content, attach_hompy })
+      });
+    } else {
+      await Api.request('/api/posts', {
+        method: 'POST',
+        body: JSON.stringify({ tag, title, content, attach_hompy })
+      });
+    }
+
+    closeModal('modal-post-form');
+    if (activeTag !== tag) {
+      activeTag = tag;
+      document.querySelectorAll('.tag-tab').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tag === activeTag);
+      });
+    }
+    await loadPosts(activeTag);
+  } catch (err) {
+    alert(err.message);
+  }
 });
 
 async function handleDeletePost(postId) {
   if (!confirm('정말 이 게시글을 삭제하시겠습니까?')) return;
 
-  // 백엔드 게시글 삭제 API 연동 영역 (Api.request 활용)
-  closeModal('modal-post-detail');
-  renderBoard();
+  try {
+    await Api.request(`/api/posts/${encodeURIComponent(postId)}`, {
+      method: 'DELETE'
+    });
+    closeModal('modal-post-detail');
+    await loadPosts(activeTag);
+  } catch (err) {
+    alert(err.message);
+  }
 }
 
 // 초기 실행
-renderHeader();
-renderBoard();
+async function initBoardPage() {
+  try {
+    const meRes = await Api.request('/api/auth/me');
+    if (meRes.isLoggedIn && meRes.user) {
+      currentUser = {
+        publicId: meRes.user.public_id,
+        loginCode: meRes.user.login_code
+      };
+    }
+  } catch (err) {
+    console.error(err);
+  }
+
+  renderHeader();
+  await loadPosts(activeTag);
+}
+
+initBoardPage();

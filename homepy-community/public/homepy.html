@@ -34,6 +34,11 @@
         </label>
       </div>
 
+      <div class="form-field">
+        <label for="input-hompy-title">홈피 제목</label>
+        <input type="text" id="input-hompy-title" class="input-box" maxlength="100" placeholder="홈피 제목을 입력하세요" />
+      </div>
+
       <div class="code-editor-grid">
         <div>
           <label style="display:block; font-weight:800; margin-bottom:4px;">HTML 코드</label>
@@ -60,7 +65,7 @@
     <section class="guestbook-box">
       <h3 style="margin:0 0 12px; font-size:16px;">방명록</h3>
       <form id="guestbook-form" class="guestbook-form">
-        <input type="text" id="guestbook-text-input" class="input-box" placeholder="방명록을 입력하세요" required />
+        <input type="text" id="guestbook-text-input" class="input-box" maxlength="300" placeholder="방명록을 입력하세요 (최대 300자)" required />
         <button type="submit" class="btn">작성</button>
       </form>
       <div id="guestbook-list-slot"></div>

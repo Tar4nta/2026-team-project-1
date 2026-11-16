@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>익명 커뮤니티</title>
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="./css/style.css" />
 </head>
 <body>
 
@@ -78,13 +78,14 @@
           <input type="text" id="issued-login-code" class="input-box" readonly style="font-family:var(--font-mono); font-weight:900;" />
           <button type="button" id="btn-copy-issued-code" class="btn">복사</button>
         </div>
+        <p id="issued-code-warning" style="color:var(--accent-orange); font-weight:800; font-size:12px; margin:6px 0 0;"></p>
       </div>
       <div class="form-field">
         <label>ID</label>
         <input type="text" id="issued-public-id" class="input-box" readonly style="font-family:var(--font-mono); font-weight:700;" />
       </div>
       <div class="form-field">
-        <label>비밀번호</label>
+        <label>비밀번호 (4자 이상)</label>
         <input type="password" id="create-password" class="input-box" placeholder="비밀번호를 입력하세요" />
       </div>
       <button type="button" id="btn-complete-create" class="btn btn-orange" style="width:100%; padding:12px;">
@@ -118,6 +119,12 @@
         <label>내용</label>
         <textarea id="post-content-input" class="textarea-box" rows="7" placeholder="내용을 입력하세요"></textarea>
       </div>
+      <div class="form-field">
+        <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
+          <input type="checkbox" id="post-attach-hompy" checked />
+          <span>내 홈피 링크 첨부</span>
+        </label>
+      </div>
       <button type="button" id="btn-submit-post" class="btn btn-orange" style="width:100%; padding:11px;">
         완료
       </button>
@@ -133,7 +140,7 @@
       </div>
       <h3 id="detail-title" style="margin:0 0 10px; font-size:18px;"></h3>
       <div class="detail-meta">
-        <span>작성자: <a id="detail-author-link" href="#"></a></span>
+        <span id="detail-author-slot"></span>
         <span id="detail-date" style="font-family:var(--font-mono);"></span>
       </div>
       <div id="detail-content" class="detail-body"></div>

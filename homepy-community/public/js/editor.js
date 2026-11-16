@@ -1,11 +1,9 @@
 const urlParams = new URLSearchParams(window.location.search);
 const pagePublicId = urlParams.get('id');
 
-let currentUser = null; // 로그인 시: { publicId, loginCode }
-let hompyData = pagePublicId
-  ? { publicId: pagePublicId, html: '', css: '', isShared: false }
-  : null;
-let guestbookList = []; // [{ writerPublicId, content }]
+let currentUser = null; // { publicId, loginCode }
+let hompyData = null;   // { publicId, title, html, css, isShared }
+let guestbookList = []; // [{ id, writerPublicId, content, isAuthor }]
 
 function copyTextToClipboard(text, message) {
   navigator.clipboard.writeText(text).then(() => {
@@ -27,7 +25,23 @@ function renderHeader() {
 
     document.getElementById('header-login-form').addEventListener('submit', async (e) => {
       e.preventDefault();
-      // 백엔드 로그인 API 연동 영역 (Api.request 활용)
+      const login_code = document.getElementById('login-code-field').value.trim();
+      const password = document.getElementById('login-pw-field').value;
+
+      try {
+        const res = await Api.request('/api/auth/login', {
+          method: 'POST',
+          body: JSON.stringify({ login_code, password })
+        });
+        currentUser = {
+          publicId: res.user.public_id,
+          loginCode: res.user.login_code
+        };
+        renderHeader();
+        await loadHompyData();
+      } catch (err) {
+        alert(err.message);
+      }
     });
   } else {
     slot.innerHTML = `
@@ -46,26 +60,57 @@ function renderHeader() {
     });
 
     document.getElementById('btn-header-logout').addEventListener('click', async () => {
-      // 백엔드 로그아웃 API 연동 영역 (Api.request 활용)
+      try {
+        await Api.request('/api/auth/logout', { method: 'POST' });
+      } catch (err) {
+        console.error(err);
+      }
       currentUser = null;
-      renderHeader();
-      renderHompy();
+      alert('로그아웃되었습니다.');
+      location.href = './index.html';
     });
   }
 }
 
-// 2. 홈피 페이지 및 상단 시스템 컨트롤 바 조건부 버튼 렌더링
-function renderHompy() {
-  if (!pagePublicId || !hompyData) {
+// 2. 홈피 및 방명록 데이터 로드 (백엔드 GET /api/hompy/:publicId 연동)
+async function loadHompyData() {
+  if (!pagePublicId) {
     alert('존재하지 않는 홈피입니다.');
     location.href = './index.html';
     return;
   }
 
+  try {
+    const res = await Api.request(`/api/hompy/${encodeURIComponent(pagePublicId)}`);
+    hompyData = {
+      publicId: res.hompy.owner_public_id,
+      title: res.hompy.title,
+      html: res.hompy.html_content,
+      css: res.hompy.css_content,
+      isShared: Boolean(res.hompy.is_shareable)
+    };
+    guestbookList = res.guestbooks.map(item => ({
+      id: item.id,
+      writerPublicId: item.author_public_id,
+      content: item.content,
+      isAuthor: Boolean(item.is_author)
+    }));
+    renderHompy();
+  } catch (err) {
+    alert(err.message);
+    location.href = './index.html';
+  }
+}
+
+// 3. 홈피 페이지 및 상단 시스템 컨트롤 바 조건부 버튼 렌더링
+function renderHompy() {
+  if (!hompyData) return;
+
   const isOwner = Boolean(currentUser && currentUser.publicId === hompyData.publicId);
 
-  // 좌측: 공개 ID의 홈피 타이틀 표시
-  document.getElementById('hompy-title').textContent = `${hompyData.publicId}의 홈피`;
+  // 좌측: 홈피 타이틀 표시
+  document.getElementById('hompy-title').textContent =
+    hompyData.title || `${hompyData.publicId}의 홈피`;
 
   // 우측: 초대링크 복사버튼 + 조건부 버튼 노출
   const btnContainer = document.getElementById('hompy-control-buttons');
@@ -98,6 +143,8 @@ function renderHompy() {
   renderCanvas(hompyData.html, hompyData.css);
 
   // 꾸미기 에디터 입력창 동기화
+  document.getElementById('input-hompy-title').value =
+    hompyData.title || `${hompyData.publicId}님의 미니홈피`;
   document.getElementById('input-custom-html').value = hompyData.html || '';
   document.getElementById('input-custom-css').value = hompyData.css || '';
   document.getElementById('checkbox-share-design').checked = Boolean(hompyData.isShared);
@@ -111,7 +158,7 @@ function renderCanvas(html, css) {
   iframe.srcdoc = Security.buildSandboxedSrcdoc(html, css);
 }
 
-// 3. 홈피 꾸미기 실시간 미리보기 및 저장/닫기
+// 4. 홈피 꾸미기 실시간 미리보기 및 저장/닫기
 document.getElementById('input-custom-html').addEventListener('input', handleLivePreview);
 document.getElementById('input-custom-css').addEventListener('input', handleLivePreview);
 
@@ -124,6 +171,8 @@ function handleLivePreview() {
 document.getElementById('btn-close-editor').addEventListener('click', () => {
   document.getElementById('editor-panel').classList.remove('open');
   if (!hompyData) return;
+  document.getElementById('input-hompy-title').value =
+    hompyData.title || `${hompyData.publicId}님의 미니홈피`;
   document.getElementById('input-custom-html').value = hompyData.html || '';
   document.getElementById('input-custom-css').value = hompyData.css || '';
   document.getElementById('checkbox-share-design').checked = Boolean(hompyData.isShared);
@@ -131,23 +180,45 @@ document.getElementById('btn-close-editor').addEventListener('click', () => {
 });
 
 document.getElementById('btn-save-editor').addEventListener('click', async () => {
+  const title = document.getElementById('input-hompy-title').value.trim();
   const cleanHtml = Security.sanitizeHtml(document.getElementById('input-custom-html').value);
   const cleanCss = Security.sanitizeCss(document.getElementById('input-custom-css').value);
   const isShared = document.getElementById('checkbox-share-design').checked;
 
-  // 백엔드 홈피 디자인 저장 API 연동 영역 (Api.request 활용)
-  hompyData = {
-    ...hompyData,
-    html: cleanHtml,
-    css: cleanCss,
-    isShared
-  };
+  if (!title) {
+    alert('홈피 제목을 입력해 주세요.');
+    return;
+  }
 
-  document.getElementById('editor-panel').classList.remove('open');
-  renderCanvas(hompyData.html, hompyData.css);
+  try {
+    const res = await Api.request('/api/hompy/me', {
+      method: 'PUT',
+      body: JSON.stringify({
+        title,
+        html_content: cleanHtml,
+        css_content: cleanCss,
+        is_shareable: isShared
+      })
+    });
+
+    hompyData = {
+      ...hompyData,
+      title,
+      html: res.sanitized.html_content,
+      css: res.sanitized.css_content,
+      isShared
+    };
+
+    document.getElementById('editor-panel').classList.remove('open');
+    document.getElementById('hompy-title').textContent = hompyData.title;
+    renderCanvas(hompyData.html, hompyData.css);
+    alert('홈피 디자인이 저장되었습니다.');
+  } catch (err) {
+    alert(err.message);
+  }
 });
 
-// 4. 내 홈피에 적용 (비로그인 차단 및 덮어쓰기 경고창)
+// 5. 내 홈피에 적용 (비로그인 차단 및 덮어쓰기 경고창)
 async function handleApplyDesign() {
   if (!currentUser) {
     alert('로그인이 필요한 기능입니다.');
@@ -157,10 +228,18 @@ async function handleApplyDesign() {
   const confirmed = confirm('기존 내 홈피 코드가 덮어씌워집니다.');
   if (!confirmed) return;
 
-  // 백엔드 코드 복제 API 연동 영역 (Api.request 활용)
+  try {
+    const res = await Api.request(`/api/hompy/${encodeURIComponent(pagePublicId)}/clone`, {
+      method: 'POST'
+    });
+    alert(res.message);
+    location.href = `./hompy.html?id=${encodeURIComponent(currentUser.publicId)}`;
+  } catch (err) {
+    alert(err.message);
+  }
 }
 
-// 5. 하단 방명록 작성 및 역방문 링크
+// 6. 하단 방명록 작성, 수정, 삭제 및 역방문 링크
 document.getElementById('guestbook-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   if (!currentUser) {
@@ -172,9 +251,16 @@ document.getElementById('guestbook-form').addEventListener('submit', async (e) =
   const content = input.value.trim();
   if (!content) return;
 
-  // 백엔드 방명록 작성 API 연동 영역 (Api.request 활용)
-  input.value = '';
-  renderGuestbookList();
+  try {
+    await Api.request(`/api/hompy/${encodeURIComponent(pagePublicId)}/guestbooks`, {
+      method: 'POST',
+      body: JSON.stringify({ content })
+    });
+    input.value = '';
+    await loadHompyData();
+  } catch (err) {
+    alert(err.message);
+  }
 });
 
 function renderGuestbookList() {
@@ -184,14 +270,83 @@ function renderGuestbookList() {
     return;
   }
 
-  slot.innerHTML = guestbookList.map(item => `
-    <div class="guestbook-item">
-      <a href="./hompy.html?id=${encodeURIComponent(item.writerPublicId)}">${Security.escapeText(item.writerPublicId)}</a>
-      <span style="margin-left:8px;">${Security.escapeText(item.content)}</span>
-    </div>
-  `).join('');
+  slot.innerHTML = guestbookList.map(item => {
+    const ownerActions = item.isAuthor
+      ? `
+        <span style="float:right; display:inline-flex; gap:4px;">
+          <button type="button" class="btn btn-sm btn-edit-gb" data-gb-id="${Security.escapeText(item.id)}">수정</button>
+          <button type="button" class="btn btn-orange btn-sm btn-delete-gb" data-gb-id="${Security.escapeText(item.id)}">삭제</button>
+        </span>
+      `
+      : '';
+
+    return `
+      <div class="guestbook-item">
+        <a href="./hompy.html?id=${encodeURIComponent(item.writerPublicId)}">${Security.escapeText(item.writerPublicId)}</a>
+        <span style="margin-left:8px;">${Security.escapeText(item.content)}</span>
+        ${ownerActions}
+      </div>
+    `;
+  }).join('');
+
+  // 방명록 수정 이벤트
+  slot.querySelectorAll('.btn-edit-gb').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const gbId = btn.dataset.gbId;
+      const target = guestbookList.find(g => String(g.id) === String(gbId));
+      const newContent = prompt('수정할 방명록 내용을 입력하세요 (최대 300자):', target ? target.content : '');
+      if (newContent === null) return;
+      if (!newContent.trim()) {
+        alert('공백만으로는 수정할 수 없습니다.');
+        return;
+      }
+
+      try {
+        await Api.request(`/api/hompy/guestbooks/${encodeURIComponent(gbId)}`, {
+          method: 'PUT',
+          body: JSON.stringify({ content: newContent.trim() })
+        });
+        await loadHompyData();
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+  });
+
+  // 방명록 삭제 이벤트
+  slot.querySelectorAll('.btn-delete-gb').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      if (!confirm('방명록을 삭제하시겠습니까?')) return;
+      const gbId = btn.dataset.gbId;
+
+      try {
+        await Api.request(`/api/hompy/guestbooks/${encodeURIComponent(gbId)}`, {
+          method: 'DELETE'
+        });
+        await loadHompyData();
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+  });
 }
 
 // 초기 실행
-renderHeader();
-renderHompy();
+async function initHompyPage() {
+  try {
+    const meRes = await Api.request('/api/auth/me');
+    if (meRes.isLoggedIn && meRes.user) {
+      currentUser = {
+        publicId: meRes.user.public_id,
+        loginCode: meRes.user.login_code
+      };
+    }
+  } catch (err) {
+    console.error(err);
+  }
+
+  renderHeader();
+  await loadHompyData();
+}
+
+initHompyPage();
