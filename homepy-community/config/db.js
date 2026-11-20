@@ -8,6 +8,7 @@ const dbConfig = {
   password: process.env.DB_PASSWORD,
   database: process.env.DB_NAME,
   charset: 'utf8mb4',
+  timezone: '+09:00', // AWS RDS(UTC) 환경에서도 한국 시간(KST) 기준으로 날짜 처리
   waitForConnections: true,
   connectionLimit: 10,
   queueLimit: 0,

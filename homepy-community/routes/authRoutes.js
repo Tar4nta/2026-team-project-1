@@ -5,6 +5,10 @@ const { pool } = require('../config/db');
 
 const router = express.Router();
 
+// 발급 규칙 검증용 정규식
+const LOGIN_CODE_REGEX = /^code_[0-9a-f]{8}$/;
+const PUBLIC_ID_REGEX = /^anon_[1-9]\d{3}$/;
+
 // 신규 계정 발급 시 1:1로 자동 생성할 기본 미니홈피 템플릿
 function buildDefaultHompy(publicId) {
   const html = `
@@ -119,10 +123,25 @@ router.post('/generate-code', async (req, res, next) => {
 router.post('/register', async (req, res, next) => {
   const { login_code, public_id, password } = req.body;
 
-  if (!login_code || !public_id || !password || password.trim().length < 4) {
+  if (
+    typeof login_code !== 'string' ||
+    typeof public_id !== 'string' ||
+    typeof password !== 'string' ||
+    password.trim().length < 4
+  ) {
     return res.status(400).json({
       success: false,
       message: '식별 코드와 4자 이상의 비밀번호를 입력해주세요.'
+    });
+  }
+
+  const trimmedLoginCode = login_code.trim();
+  const trimmedPublicId = public_id.trim();
+
+  if (!LOGIN_CODE_REGEX.test(trimmedLoginCode) || !PUBLIC_ID_REGEX.test(trimmedPublicId)) {
+    return res.status(400).json({
+      success: false,
+      message: '유효하지 않은 식별 코드 또는 공개 ID 형식입니다.'
     });
   }
 
@@ -132,7 +151,7 @@ router.post('/register', async (req, res, next) => {
 
     const [existing] = await conn.execute(
       'SELECT id FROM users WHERE login_code = ? OR public_id = ? LIMIT 1',
-      [login_code.trim(), public_id.trim()]
+      [trimmedLoginCode, trimmedPublicId]
     );
 
     if (existing.length > 0) {
@@ -146,23 +165,23 @@ router.post('/register', async (req, res, next) => {
     const passwordHash = await bcrypt.hash(password, 10);
     const [userResult] = await conn.execute(
       'INSERT INTO users (login_code, public_id, password_hash) VALUES (?, ?, ?)',
-      [login_code.trim(), public_id.trim(), passwordHash]
+      [trimmedLoginCode, trimmedPublicId, passwordHash]
     );
     const userId = userResult.insertId;
 
-    const defaultHompy = buildDefaultHompy(public_id.trim());
+    const defaultHompy = buildDefaultHompy(trimmedPublicId);
     await conn.execute(
       `INSERT INTO minihompies (user_id, title, html_content, css_content, is_shareable)
        VALUES (?, ?, ?, ?, 0)`,
-      [userId, `${public_id.trim()}님의 미니홈피`, defaultHompy.html, defaultHompy.css]
+      [userId, `${trimmedPublicId}님의 미니홈피`, defaultHompy.html, defaultHompy.css]
     );
 
     await conn.commit();
 
     req.session.user = {
       id: userId,
-      login_code: login_code.trim(),
-      public_id: public_id.trim()
+      login_code: trimmedLoginCode,
+      public_id: trimmedPublicId
     };
 
     res.status(201).json({
@@ -181,7 +200,7 @@ router.post('/register', async (req, res, next) => {
 router.post('/login', async (req, res, next) => {
   const { login_code, password } = req.body;
 
-  if (!login_code || !password) {
+  if (typeof login_code !== 'string' || typeof password !== 'string' || !login_code.trim() || !password) {
     return res.status(400).json({
       success: false,
       message: '식별 코드와 비밀번호를 모두 입력해주세요.'

@@ -6,63 +6,11 @@ const { sanitizeHompyCode } = require('../middlewares/sanitizer');
 const router = express.Router();
 const GUESTBOOK_COOLDOWN_SECONDS = 10; // 연속 도배 방지 시간 제한(초)
 
-// 1. 특정 공개 ID의 미니홈피 및 방명록 조회
-router.get('/:publicId', requireAuth, async (req, res, next) => {
-  const { publicId } = req.params;
+function parseBooleanToTinyInt(value) {
+  return (value === true || value === 1 || value === '1' || value === 'true') ? 1 : 0;
+}
 
-  try {
-    const [hompyRows] = await pool.execute(
-      `SELECT m.id, m.user_id, m.title, m.html_content, m.css_content, m.is_shareable, m.updated_at,
-              u.public_id AS owner_public_id
-       FROM minihompies m
-       JOIN users u ON m.user_id = u.id
-       WHERE u.public_id = ? LIMIT 1`,
-      [publicId]
-    );
-
-    if (hompyRows.length === 0) {
-      return res.status(404).json({ success: false, message: '존재하지 않는 미니홈피입니다.' });
-    }
-
-    const hompy = hompyRows[0];
-    const isOwner = req.session.user.id === hompy.user_id;
-
-    const [guestbooks] = await pool.execute(
-      `SELECT g.id, g.content, g.created_at, g.updated_at, g.author_id,
-              u.public_id AS author_public_id
-       FROM guestbooks g
-       JOIN users u ON g.author_id = u.id
-       WHERE g.minihompy_id = ?
-       ORDER BY g.created_at DESC`,
-      [hompy.id]
-    );
-
-    const formattedGuestbooks = guestbooks.map((g) => ({
-      id: g.id,
-      content: g.content,
-      author_public_id: g.author_public_id,
-      created_at: g.created_at,
-      updated_at: g.updated_at,
-      is_author: g.author_id === req.session.user.id
-    }));
-
-    delete hompy.user_id;
-
-    res.json({
-      success: true,
-      hompy: {
-        ...hompy,
-        is_shareable: Boolean(hompy.is_shareable),
-        is_owner: isOwner
-      },
-      guestbooks: formattedGuestbooks
-    });
-  } catch (err) {
-    next(err);
-  }
-});
-
-// 2. 내 미니홈피 디자인 코드 및 공유 설정(ON/OFF) 저장
+// 1. 내 미니홈피 디자인 코드 및 공유 설정(ON/OFF) 저장 (고정 경로 우선 배치)
 router.put('/me', requireAuth, sanitizeHompyCode, async (req, res, next) => {
   const { title, is_shareable = false } = req.body;
   const { html_content, css_content } = req.sanitizedHompy;
@@ -83,7 +31,7 @@ router.put('/me', requireAuth, sanitizeHompyCode, async (req, res, next) => {
         title.trim(),
         html_content,
         css_content,
-        is_shareable ? 1 : 0,
+        parseBooleanToTinyInt(is_shareable),
         req.session.user.id
       ]
     );
@@ -91,6 +39,63 @@ router.put('/me', requireAuth, sanitizeHompyCode, async (req, res, next) => {
     res.json({
       success: true,
       sanitized: { html_content, css_content }
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// 2. 특정 공개 ID의 미니홈피 및 방명록 조회 (비로그인 방문자도 조회 허용)
+router.get('/:publicId', async (req, res, next) => {
+  const { publicId } = req.params;
+  const currentUserId = req.session?.user?.id || null;
+
+  try {
+    const [hompyRows] = await pool.execute(
+      `SELECT m.id, m.user_id, m.title, m.html_content, m.css_content, m.is_shareable, m.updated_at,
+              u.public_id AS owner_public_id
+       FROM minihompies m
+       JOIN users u ON m.user_id = u.id
+       WHERE u.public_id = ? LIMIT 1`,
+      [publicId]
+    );
+
+    if (hompyRows.length === 0) {
+      return res.status(404).json({ success: false, message: '존재하지 않는 미니홈피입니다.' });
+    }
+
+    const hompy = hompyRows[0];
+    const isOwner = Boolean(currentUserId && currentUserId === hompy.user_id);
+
+    const [guestbooks] = await pool.execute(
+      `SELECT g.id, g.content, g.created_at, g.updated_at, g.author_id,
+              u.public_id AS author_public_id
+       FROM guestbooks g
+       JOIN users u ON g.author_id = u.id
+       WHERE g.minihompy_id = ?
+       ORDER BY g.created_at DESC`,
+      [hompy.id]
+    );
+
+    const formattedGuestbooks = guestbooks.map((g) => ({
+      id: g.id,
+      content: g.content,
+      author_public_id: g.author_public_id,
+      created_at: g.created_at,
+      updated_at: g.updated_at,
+      is_author: Boolean(currentUserId && g.author_id === currentUserId)
+    }));
+
+    delete hompy.user_id;
+
+    res.json({
+      success: true,
+      hompy: {
+        ...hompy,
+        is_shareable: Boolean(hompy.is_shareable),
+        is_owner: isOwner
+      },
+      guestbooks: formattedGuestbooks
     });
   } catch (err) {
     next(err);
@@ -188,9 +193,10 @@ router.post('/:publicId/guestbooks', requireAuth, async (req, res, next) => {
     if (recentRows.length > 0) {
       const lastEntry = recentRows[0];
       if (lastEntry.elapsed_sec < GUESTBOOK_COOLDOWN_SECONDS) {
+        const waitSeconds = Math.max(1, GUESTBOOK_COOLDOWN_SECONDS - lastEntry.elapsed_sec);
         return res.status(429).json({
           success: false,
-          message: `도배 방지를 위해 ${GUESTBOOK_COOLDOWN_SECONDS - lastEntry.elapsed_sec}초 후에 다시 작성해주세요.`
+          message: `도배 방지를 위해 ${waitSeconds}초 후에 다시 작성해주세요.`
         });
       }
       if (lastEntry.content === trimmedContent) {
