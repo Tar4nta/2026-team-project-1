@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>홈피 — 익명 커뮤니티</title>
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+
+  <!-- 상단 헤더 -->
+  <header class="sys-header">
+    <a href="./index.html" class="header-logo">← [익명 커뮤니티]</a>
+    <div id="hompy-header-session" style="font-size:13px;"></div>
+  </header>
+
+  <main class="sys-main">
+    
+    <!-- 1. 상단 시스템 컨트롤 바 -->
+    <section class="hompy-control-bar">
+      <div>
+        <strong id="hompy-title" style="font-size:18px;">로딩 중...</strong>
+      </div>
+      <div id="hompy-control-buttons" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
+    </section>
+
+    <!-- 홈피 꾸미기 UI -->
+    <section id="editor-panel" class="editor-panel">
+      <div class="editor-top-row">
+        <strong>[꾸미기] HTML / CSS 실시간 에디터</strong>
+        <label class="share-toggle-box">
+          <input type="checkbox" id="checkbox-share-design" />
+          <span>디자인 공유 허용</span>
+        </label>
+      </div>
+
+      <div class="code-editor-grid">
+        <div>
+          <label style="display:block; font-weight:800; margin-bottom:4px;">HTML 코드</label>
+          <textarea id="input-custom-html" class="code-input" spellcheck="false" placeholder="HTML 코드를 입력하세요"></textarea>
+        </div>
+        <div>
+          <label style="display:block; font-weight:800; margin-bottom:4px;">CSS 코드</label>
+          <textarea id="input-custom-css" class="code-input" spellcheck="false" placeholder="CSS 코드를 입력하세요"></textarea>
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" id="btn-close-editor" class="btn">닫기</button>
+        <button type="button" id="btn-save-editor" class="btn btn-primary">저장하기</button>
+      </div>
+    </section>
+
+    <!-- 2. 중앙 유저 커스텀 캔버스 -->
+    <section class="hompy-canvas-box">
+      <div class="canvas-status-bar">
+        <span>USER_CUSTOM_CANVAS · SANDBOX=""</span>
+        <span id="canvas-mode-label">SAVED VIEW</span>
+      </div>
+      <iframe id="user-custom-iframe" class="user-custom-iframe" sandbox=""></iframe>
+    </section>
+
+    <!-- 3. 하단 방명록 영역 (관리자 고정) -->
+    <section class="guestbook-box">
+      <h3 style="margin:0 0 12px; font-size:16px;">방명록</h3>
+      <form class="guestbook-form" onsubmit="handleGuestbookSubmit(event)">
+        <input type="text" id="guestbook-text-input" class="input-box" placeholder="방명록을 입력하세요" required />
+        <button type="submit" class="btn btn-dark">작성</button>
+      </form>
+      <div id="guestbook-list-slot"></div>
+    </section>
+
+  </main>
+
+  <!-- 푸터 영역 -->
+  <footer class="sys-footer">
+    <div class="footer-inner">
+      <div style="font-family:var(--font-mono); font-weight:700;">
+        © 2026 익명 커뮤니티 — ALL RIGHTS RESERVED
+      </div>
+      <div style="display:flex; align-items:center; gap:10px;">
+        <span class="footer-security-badge">보안정책: SANDBOXED HTML/CSS · NO-JS</span>
+        <a href="#" class="btn btn-sm">TOP ↑</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="./js/security.js"></script>
+  <script src="./js/store.js"></script>
+  <script>
+    const urlParams = new URLSearchParams(window.location.search);
+    const pagePublicId = urlParams.get('id');
+    let loadedHompyData = null;
+
+    function renderHompyPage() {
+      const me = Store.getCurrentUser();
+      const sessionSlot = document.getElementById('hompy-header-session');
+
+      if (me) {
+        sessionSlot.innerHTML = `
+          내 ID: <strong>${Security.escapeText(me.publicId)}</strong> · 
+          <a href="./hompy.html?id=${encodeURIComponent(me.publicId)}">내 홈피 입장</a>
+        `;
+      } else {
+        sessionSlot.innerHTML = `비로그인 상태 (<a href="./index.html">메인으로</a>)`;
+      }
+
+      if (!pagePublicId) {
+        alert('존재하지 않는 홈피입니다.');
+        location.href = './index.html';
+        return;
+      }
+
+      loadedHompyData = Store.getHompyData(pagePublicId);
+      if (!loadedHompyData) {
+        alert('존재하지 않는 홈피입니다.');
+        location.href = './index.html';
+        return;
+      }
+
+      const { owner, guestbooks } = loadedHompyData;
+      const isOwner = me && me.publicId === owner.publicId;
+
+      // 1. 상단 시스템 컨트롤 바
+      document.getElementById('hompy-title').textContent = `${owner.publicId}의 홈피`;
+
+      const btnContainer = document.getElementById('hompy-control-buttons');
+      let controlsHtml = `<button type="button" class="btn btn-sm" onclick="copyInviteUrl()">초대링크 복사</button>`;
+
+      if (isOwner) {
+        controlsHtml += `<button type="button" class="btn btn-primary btn-sm" onclick="openEditorPanel()">꾸미기</button>`;
+      } else if (owner.hompy.isShared) {
+        controlsHtml += `<button type="button" class="btn btn-primary btn-sm" onclick="handleApplyDesign()">내 홈피에 적용</button>`;
+      }
+      btnContainer.innerHTML = controlsHtml;
+
+      // 2. 중앙 유저 커스텀 캔버스 렌더링
+      renderCanvas(owner.hompy.html, owner.hompy.css);
+
+      // 꾸미기 에디터 초기값 설정
+      document.getElementById('input-custom-html').value = owner.hompy.html;
+      document.getElementById('input-custom-css').value = owner.hompy.css;
+      document.getElementById('checkbox-share-design').checked = owner.hompy.isShared;
+
+      // 3. 하단 방명록 렌더링
+      renderGuestbookList(guestbooks);
+    }
+
+    function renderCanvas(html, css) {
+      const iframe = document.getElementById('user-custom-iframe');
+      iframe.srcdoc = Security.buildSandboxedSrcdoc(html, css);
+    }
+
+    // 실시간 미리보기
+    document.getElementById('input-custom-html').addEventListener('input', handleLivePreview);
+    document.getElementById('input-custom-css').addEventListener('input', handleLivePreview);
+
+    function handleLivePreview() {
+      const draftHtml = document.getElementById('input-custom-html').value;
+      const draftCss = document.getElementById('input-custom-css').value;
+      document.getElementById('canvas-mode-label').textContent = 'LIVE PREVIEW';
+      renderCanvas(draftHtml, draftCss);
+    }
+
+    function openEditorPanel() {
+      const panel = document.getElementById('editor-panel');
+      const htmlInput = document.getElementById('input-custom-html');
+      const cssInput = document.getElementById('input-custom-css');
+
+      if (loadedHompyData) {
+        htmlInput.value = loadedHompyData.owner.hompy.html;
+        cssInput.value = loadedHompyData.owner.hompy.css;
+        document.getElementById('checkbox-share-design').checked = loadedHompyData.owner.hompy.isShared;
+      }
+
+      htmlInput.readOnly = false;
+      htmlInput.disabled = false;
+      cssInput.readOnly = false;
+      cssInput.disabled = false;
+
+      panel.classList.add('open');
+      window.focus();
+      setTimeout(() => htmlInput.focus(), 0);
+    }
+
+    // 닫기 버튼: 저장하지 않은 편집 내용 폐기 및 기존 저장된 코드로 복원
+    document.getElementById('btn-close-editor').addEventListener('click', () => {
+      document.getElementById('editor-panel').classList.remove('open');
+      const saved = loadedHompyData.owner.hompy;
+      document.getElementById('input-custom-html').value = saved.html;
+      document.getElementById('input-custom-css').value = saved.css;
+      document.getElementById('checkbox-share-design').checked = saved.isShared;
+      document.getElementById('canvas-mode-label').textContent = 'SAVED VIEW';
+      renderCanvas(saved.html, saved.css);
+    });
+
+    // 저장하기 버튼
+    document.getElementById('btn-save-editor').addEventListener('click', () => {
+      try {
+        const html = document.getElementById('input-custom-html').value;
+        const css = document.getElementById('input-custom-css').value;
+        const isShared = document.getElementById('checkbox-share-design').checked;
+
+        Store.saveHompy({ html, css, isShared });
+        document.getElementById('editor-panel').classList.remove('open');
+        document.getElementById('canvas-mode-label').textContent = 'SAVED VIEW';
+        renderHompyPage();
+        alert('저장되었습니다.');
+        window.focus();
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+
+    // 내 홈피에 적용 (비로그인 체크 및 덮어쓰기 경고창)
+    function handleApplyDesign() {
+      const me = Store.getCurrentUser();
+      if (!me) {
+        alert('로그인이 필요한 기능입니다.');
+        return;
+      }
+
+      const confirmed = confirm('기존 내 홈피 코드가 덮어씌워집니다.');
+      if (!confirmed) return;
+
+      try {
+        Store.cloneHompyFrom(pagePublicId);
+        alert('내 홈피에 적용되었습니다.');
+        location.href = `./hompy.html?id=${encodeURIComponent(me.publicId)}`;
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    // 방명록 작성 (비로그인 체크 및 역방문 리스트 렌더링)
+    function handleGuestbookSubmit(e) {
+      e.preventDefault();
+      const me = Store.getCurrentUser();
+      if (!me) {
+        alert('로그인이 필요한 기능입니다.');
+        return;
+      }
+
+      const input = document.getElementById('guestbook-text-input');
+      const content = input.value.trim();
+      if (!content) return;
+
+      try {
+        Store.addGuestbook(pagePublicId, content);
+        input.value = '';
+        renderHompyPage();
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    function renderGuestbookList(list) {
+      const slot = document.getElementById('guestbook-list-slot');
+      if (list.length === 0) {
+        slot.innerHTML = `<p style="color:#555; font-size:13px; margin:0;">작성된 방명록이 없습니다.</p>`;
+        return;
+      }
+
+      slot.innerHTML = list.map(item => `
+        <div class="guestbook-item">
+          <div>
+            <a href="./hompy.html?id=${encodeURIComponent(item.writerPublicId)}">${Security.escapeText(item.writerPublicId)}</a>
+            <span style="margin-left:8px;">${Security.escapeText(item.content)}</span>
+          </div>
+          <span style="font-family:var(--font-mono); font-size:11px; color:#555; white-space:nowrap;">
+            ${Security.escapeText(item.createdAt)}
+          </span>
+        </div>
+      `).join('');
+    }
+
+    function copyInviteUrl() {
+      const url = window.location.href;
+      const msg = '초대링크가 복사되었습니다.\n' + url;
+      const fallbackCopy = () => {
+        const temp = document.createElement('textarea');
+        temp.value = url;
+        temp.style.position = 'fixed';
+        temp.style.left = '-9999px';
+        document.body.appendChild(temp);
+        temp.focus();
+        temp.select();
+        try {
+          document.execCommand('copy');
+          alert(msg);
+        } catch (e) {
+          alert('복사에 실패했습니다. 주소창의 URL을 직접 복사해 주세요.');
+        }
+        document.body.removeChild(temp);
+      };
+
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(url)
+          .then(() => alert(msg))
+          .catch(fallbackCopy);
+      } else {
+        fallbackCopy();
+      }
+    }
+
+    renderHompyPage();
+  </script>
+</body>
+</html>

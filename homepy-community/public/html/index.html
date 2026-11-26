@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>익명 커뮤니티</title>
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+
+  <!-- 1. 상단 헤더 -->
+  <header class="sys-header">
+    <a href="./index.html" class="header-logo">[익명 커뮤니티]</a>
+    <div id="header-auth-slot"></div>
+  </header>
+
+  <main class="sys-main">
+    
+    <!-- 2. 히어로 섹션 영역 -->
+    <section class="hero-section">
+      <h1 class="hero-title">익명 커뮤니티</h1>
+      <p class="hero-desc">회원가입 절차 없이 즉시 발급되는 익명 계정 · 나만의 HTML/CSS 미니홈피</p>
+      <button type="button" id="btn-open-create-modal" class="btn btn-primary btn-create-hompy">
+        내 홈피 생성
+      </button>
+    </section>
+
+    <!-- 익명 커뮤니티 게시판 UI -->
+    <section>
+      <div class="board-toolbar">
+        <div class="tag-filter-bar" id="tag-filter-bar">
+          <button type="button" class="tag-tab active" data-tag="자유">자유</button>
+          <button type="button" class="tag-tab" data-tag="홈피">홈피</button>
+          <button type="button" class="tag-tab" data-tag="질문">질문</button>
+          <button type="button" class="tag-tab" data-tag="토론">토론</button>
+        </div>
+        <button type="button" id="btn-open-write-modal" class="btn btn-dark" style="display:none;">
+          글쓰기
+        </button>
+      </div>
+
+      <table class="brutal-table">
+        <thead>
+          <tr>
+            <th style="width: 85px;">태그</th>
+            <th>제목</th>
+            <th style="width: 145px;">작성자</th>
+            <th style="width: 140px;">작성일</th>
+          </tr>
+        </thead>
+        <tbody id="board-tbody"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <!-- 3. 푸터 영역 -->
+  <footer class="sys-footer">
+    <div class="footer-inner">
+      <div style="font-family:var(--font-mono); font-weight:700;">
+        © 2026 익명 커뮤니티 — ALL RIGHTS RESERVED
+      </div>
+      <div style="display:flex; align-items:center; gap:10px;">
+        <span class="footer-security-badge">보안정책: SANDBOXED HTML/CSS · NO-JS</span>
+        <a href="#" class="btn btn-sm">TOP ↑</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- 홈피 생성 모달 UI -->
+  <div class="modal-backdrop" id="modal-create-account">
+    <div class="modal-box">
+      <div class="modal-header">
+        <span>홈피 생성 및 식별코드 발급</span>
+        <button type="button" class="btn btn-sm" onclick="closeModal('modal-create-account')">닫기</button>
+      </div>
+      <p style="margin-top:0; font-size:13px;">
+        별도의 회원가입 없이 익명 계정이 발급됩니다. 재로그인 시 <b>식별코드</b>가 필요하니 복사해 보관하세요.
+      </p>
+      <div class="form-field">
+        <label>발급된 식별코드</label>
+        <div style="display:flex; gap:6px;">
+          <input type="text" id="issued-login-code" class="input-box" readonly style="font-family:var(--font-mono); font-weight:900; background:#FFE600;" />
+          <button type="button" class="btn" onclick="copyIssuedCode()">복사</button>
+        </div>
+      </div>
+      <div class="form-field">
+        <label>발급된 ID (공개 ID)</label>
+        <input type="text" id="issued-public-id" class="input-box" readonly style="font-family:var(--font-mono); font-weight:700;" />
+      </div>
+      <div class="form-field">
+        <label>비밀번호 입력</label>
+        <input type="password" id="create-password" class="input-box" placeholder="사용할 비밀번호 입력" />
+      </div>
+      <button type="button" id="btn-complete-create" class="btn btn-primary" style="width:100%; padding:12px;">
+        완료
+      </button>
+    </div>
+  </div>
+
+  <!-- 게시글 작성 / 수정 모달 UI -->
+  <div class="modal-backdrop" id="modal-post-form">
+    <div class="modal-box">
+      <div class="modal-header">
+        <span id="post-form-title">글쓰기</span>
+        <button type="button" class="btn btn-sm" onclick="closeModal('modal-post-form')">닫기</button>
+      </div>
+      <input type="hidden" id="editing-post-id" />
+      <div class="form-field">
+        <label>태그 선택</label>
+        <select id="post-tag-select" class="select-box">
+          <option value="자유">자유</option>
+          <option value="홈피">홈피</option>
+          <option value="질문">질문</option>
+          <option value="토론">토론</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label>제목</label>
+        <input type="text" id="post-title-input" class="input-box" placeholder="제목을 입력하세요" />
+      </div>
+      <div class="form-field">
+        <label>내용</label>
+        <textarea id="post-content-input" class="textarea-box" rows="7" placeholder="내용을 입력하세요"></textarea>
+      </div>
+      <button type="button" id="btn-submit-post" class="btn btn-primary" style="width:100%; padding:11px;">
+        완료
+      </button>
+    </div>
+  </div>
+
+  <!-- 게시글 상세 보기 모달 UI -->
+  <div class="modal-backdrop" id="modal-post-detail">
+    <div class="modal-box">
+      <div class="modal-header">
+        <span id="detail-tag" class="tag-badge">태그</span>
+        <button type="button" class="btn btn-sm" onclick="closeModal('modal-post-detail')">닫기</button>
+      </div>
+      <h3 id="detail-title" style="margin:0 0 10px; font-size:18px;"></h3>
+      <div class="detail-meta">
+        <span>작성자: <a id="detail-author-link" href="#"></a></span>
+        <span id="detail-date" style="font-family:var(--font-mono);"></span>
+      </div>
+      <div id="detail-content" class="detail-body"></div>
+      <div id="detail-owner-actions" style="display:flex; justify-content:flex-end; gap:8px;"></div>
+    </div>
+  </div>
+
+  <script src="./js/security.js"></script>
+  <script src="./js/store.js"></script>
+  <script>
+    let activeTag = '자유';
+
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    function copyTextToClipboard(text, message) {
+      const fallbackCopy = () => {
+        const temp = document.createElement('textarea');
+        temp.value = text;
+        temp.style.position = 'fixed';
+        temp.style.left = '-9999px';
+        document.body.appendChild(temp);
+        temp.focus();
+        temp.select();
+        try {
+          document.execCommand('copy');
+          alert(message);
+        } catch (e) {
+          alert('복사에 실패했습니다. 코드를 직접 드래그하여 복사해 주세요.');
+        }
+        document.body.removeChild(temp);
+      };
+
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text)
+          .then(() => alert(message))
+          .catch(fallbackCopy);
+      } else {
+        fallbackCopy();
+      }
+    }
+
+    // 1. 상단 헤더 렌더링
+    function renderHeader() {
+      const me = Store.getCurrentUser();
+      const slot = document.getElementById('header-auth-slot');
+      const writeBtn = document.getElementById('btn-open-write-modal');
+
+      if (!me) {
+        writeBtn.style.display = 'none';
+        slot.innerHTML = `
+          <form class="header-login-form" onsubmit="handleHeaderLogin(event)">
+            <input type="text" id="login-code-field" class="input-box" placeholder="식별코드" required />
+            <input type="password" id="login-pw-field" class="input-box" placeholder="비밀번호" required />
+            <button type="submit" class="btn btn-dark btn-sm">로그인</button>
+          </form>
+        `;
+      } else {
+        writeBtn.style.display = 'inline-flex';
+        slot.innerHTML = `
+          <div class="header-session-bar">
+            <span>내 ID: <strong>${Security.escapeText(me.publicId)}</strong></span>
+            <span class="copyable-code" title="클릭하여 식별코드 복사" onclick="copyTextToClipboard('${me.loginCode}', '식별코드가 복사되었습니다: ${me.loginCode}')">
+              식별코드: ${Security.escapeText(me.loginCode)} [복사]
+            </span>
+            <a href="./hompy.html?id=${encodeURIComponent(me.publicId)}" class="btn btn-primary btn-sm">내 홈피 입장</a>
+            <button type="button" onclick="handleHeaderLogout()" class="btn btn-sm">로그아웃</button>
+          </div>
+        `;
+      }
+    }
+
+    function handleHeaderLogin(e) {
+      e.preventDefault();
+      try {
+        const code = document.getElementById('login-code-field').value;
+        const pw = document.getElementById('login-pw-field').value;
+        Store.login(code, pw);
+        renderHeader();
+        renderBoard();
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    function handleHeaderLogout() {
+      Store.logout();
+      renderHeader();
+      renderBoard();
+    }
+
+    // 2. 홈피 생성 모달 UI
+    document.getElementById('btn-open-create-modal').addEventListener('click', () => {
+      const creds = Store.generateCredentials();
+      document.getElementById('issued-login-code').value = creds.loginCode;
+      document.getElementById('issued-public-id').value = creds.publicId;
+      document.getElementById('create-password').value = '';
+      openModal('modal-create-account');
+    });
+
+    function copyIssuedCode() {
+      const code = document.getElementById('issued-login-code').value;
+      copyTextToClipboard(code, `식별코드가 클립보드에 복사되었습니다.\n[${code}]`);
+    }
+
+    document.getElementById('btn-complete-create').addEventListener('click', () => {
+      const loginCode = document.getElementById('issued-login-code').value;
+      const publicId = document.getElementById('issued-public-id').value;
+      const password = document.getElementById('create-password').value.trim();
+
+      if (!password) {
+        alert('비밀번호를 입력해 주세요.');
+        return;
+      }
+
+      Store.registerAndLogin({ loginCode, publicId, password });
+      closeModal('modal-create-account');
+      renderHeader();
+      renderBoard();
+    });
+
+    // 3. 익명 커뮤니티 게시판 UI
+    document.getElementById('tag-filter-bar').addEventListener('click', (e) => {
+      if (!e.target.classList.contains('tag-tab')) return;
+      document.querySelectorAll('.tag-tab').forEach(btn => btn.classList.remove('active'));
+      e.target.classList.add('active');
+      activeTag = e.target.dataset.tag;
+      renderBoard();
+    });
+
+    function renderBoard() {
+      const posts = Store.getPostsByTag(activeTag);
+      const tbody = document.getElementById('board-tbody');
+
+      if (posts.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="4" style="text-align:center; padding:32px; color:#555;">
+              [${Security.escapeText(activeTag)}] 태그에 등록된 게시글이 없습니다.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = posts.map(post => `
+        <tr>
+          <td><span class="tag-badge">${Security.escapeText(post.tag)}</span></td>
+          <td><a onclick="openDetailModal(${post.id})">${Security.escapeText(post.title)}</a></td>
+          <td><a href="./hompy.html?id=${encodeURIComponent(post.authorPublicId)}">${Security.escapeText(post.authorPublicId)}</a></td>
+          <td style="font-family:var(--font-mono); font-size:12px;">${Security.escapeText(post.createdAt)}</td>
+        </tr>
+      `).join('');
+    }
+
+    // 4. 게시글 상세 보기 및 수정 모달 UI
+    function openDetailModal(postId) {
+      const post = Store.getPostById(postId);
+      if (!post) return;
+      const me = Store.getCurrentUser();
+
+      document.getElementById('detail-tag').textContent = post.tag;
+      document.getElementById('detail-title').textContent = post.title;
+      const authorLink = document.getElementById('detail-author-link');
+      authorLink.textContent = post.authorPublicId;
+      authorLink.href = `./hompy.html?id=${encodeURIComponent(post.authorPublicId)}`;
+      document.getElementById('detail-date').textContent = post.createdAt;
+      document.getElementById('detail-content').textContent = post.content;
+
+      const actionsDiv = document.getElementById('detail-owner-actions');
+      if (me && me.publicId === post.authorPublicId) {
+        actionsDiv.innerHTML = `
+          <button type="button" class="btn btn-sm" onclick="switchToEditModal(${post.id})">수정</button>
+          <button type="button" class="btn btn-primary btn-sm" onclick="handleDeletePost(${post.id})">삭제</button>
+        `;
+      } else {
+        actionsDiv.innerHTML = '';
+      }
+
+      openModal('modal-post-detail');
+    }
+
+    document.getElementById('btn-open-write-modal').addEventListener('click', () => {
+      document.getElementById('post-form-title').textContent = '글쓰기';
+      document.getElementById('editing-post-id').value = '';
+      document.getElementById('post-tag-select').value = activeTag;
+      document.getElementById('post-title-input').value = '';
+      document.getElementById('post-content-input').value = '';
+      openModal('modal-post-form');
+    });
+
+    function switchToEditModal(postId) {
+      const post = Store.getPostById(postId);
+      if (!post) return;
+      closeModal('modal-post-detail');
+
+      document.getElementById('post-form-title').textContent = '게시글 수정';
+      document.getElementById('editing-post-id').value = post.id;
+      document.getElementById('post-tag-select').value = post.tag;
+      document.getElementById('post-title-input').value = post.title;
+      document.getElementById('post-content-input').value = post.content;
+      openModal('modal-post-form');
+    }
+
+    document.getElementById('btn-submit-post').addEventListener('click', () => {
+      const editId = document.getElementById('editing-post-id').value;
+      const tag = document.getElementById('post-tag-select').value;
+      const title = document.getElementById('post-title-input').value.trim();
+      const content = document.getElementById('post-content-input').value.trim();
+
+      if (!title || !content) {
+        alert('제목과 내용을 모두 입력해 주세요.');
+        return;
+      }
+
+      try {
+        if (editId) {
+          Store.updatePost(editId, { tag, title, content });
+        } else {
+          Store.createPost({ tag, title, content });
+          activeTag = tag;
+          document.querySelectorAll('.tag-tab').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.tag === activeTag);
+          });
+        }
+        closeModal('modal-post-form');
+        renderBoard();
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+
+    function handleDeletePost(postId) {
+      if (!confirm('정말 이 게시글을 삭제하시겠습니까?')) return;
+      try {
+        Store.deletePost(postId);
+        closeModal('modal-post-detail');
+        renderBoard();
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    renderHeader();
+    renderBoard();
+  </script>
+</body>
+</html>

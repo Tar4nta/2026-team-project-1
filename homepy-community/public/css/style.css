@@ -1,9 +1,11 @@
 :root {
-  --bg-beige: #F4F1EA;
-  --ink-black: #111111;
-  --accent-orange: #FF3B00;
-  --accent-blue: #0000FF;
-  --surface-white: #FFFFFF;
+  --bg-beige: #F4F1EA;        /* 메인 연한 베이지 배경 */
+  --bg-beige-sub: #E8E3D5;    /* 헤더/푸터 구분용 베이지 */
+  --surface-white: #FFFFFF;   /* 카드 및 입력폼 배경 */
+  --ink-black: #111111;       /* 기본 텍스트 및 실선 테두리 */
+  --accent-orange: #FF3B00;   /* 주요 CTA 포인트 컬러 */
+  --accent-blue: #0000FF;     /* 하이퍼링크 블루 */
+  --accent-yellow: #FFE600;   /* 호버 및 배지 강조 컬러 */
 
   --border-thin: 1px solid #111111;
   --border-std: 2px solid #111111;
@@ -15,7 +17,7 @@
 
 * {
   box-sizing: border-box;
-  border-radius: 0 !important;
+  border-radius: 0 !important; /* 브루탈리즘 직각 레이아웃 강제 */
 }
 
 html, body {
@@ -35,18 +37,20 @@ body {
 }
 
 a {
-  color: var(--accent-blue);
+  color: var(--ink-black);
   text-decoration: underline;
   font-weight: 800;
   cursor: pointer;
 }
 
 a:hover {
-  background-color: var(--ink-black);
-  color: var(--bg-beige);
+  color: var(--accent-blue);
+  background-color: var(--accent-yellow);
 }
 
-/* 공통 버튼 및 입력창 */
+/* =========================================
+   공통 브루탈리즘 버튼 & 입력폼
+   ========================================= */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -61,11 +65,12 @@ a:hover {
   font-size: 13px;
   text-decoration: none;
   cursor: pointer;
+  transition: transform 0.05s, box-shadow 0.05s;
 }
 
 .btn:hover {
-  background-color: var(--ink-black);
-  color: var(--bg-beige);
+  background-color: var(--accent-yellow);
+  color: var(--ink-black);
 }
 
 .btn:active {
@@ -73,14 +78,24 @@ a:hover {
   box-shadow: 2px 2px 0px var(--ink-black);
 }
 
-.btn-orange {
+.btn-primary {
   background-color: var(--accent-orange);
   color: #FFFFFF;
 }
 
-.btn-orange:hover {
+.btn-primary:hover {
   background-color: var(--ink-black);
-  color: #FFFFFF;
+  color: var(--accent-yellow);
+}
+
+.btn-dark {
+  background-color: var(--ink-black);
+  color: var(--bg-beige);
+}
+
+.btn-dark:hover {
+  background-color: #2B2B2B;
+  color: var(--accent-yellow);
 }
 
 .btn-sm {
@@ -99,10 +114,17 @@ a:hover {
   outline: none;
 }
 
-/* 1. 상단 헤더 */
+.input-box:focus, .select-box:focus, .textarea-box:focus {
+  background-color: #FFFDF5;
+  box-shadow: 3px 3px 0px var(--ink-black);
+}
+
+/* =========================================
+1. 상단 헤더
+   ========================================= */
 .sys-header {
   width: 100%;
-  background-color: var(--bg-beige);
+  background-color: var(--bg-beige-sub);
   border-bottom: var(--border-std);
   padding: 12px 24px;
   display: flex;
@@ -120,12 +142,12 @@ a:hover {
   text-decoration: none;
   padding: 4px 10px;
   border: var(--border-std);
-  background-color: var(--surface-white);
+  background-color: var(--bg-beige);
 }
 
 .header-logo:hover {
-  background-color: var(--ink-black);
-  color: var(--bg-beige);
+  background-color: var(--accent-yellow);
+  color: var(--ink-black);
 }
 
 .header-login-form {
@@ -162,11 +184,12 @@ a:hover {
 }
 
 .copyable-code:hover {
-  background-color: var(--ink-black);
-  color: var(--bg-beige);
+  background-color: var(--accent-yellow);
 }
 
-/* 2. 히어로 섹션 영역 */
+/* =========================================
+2. 히어로 섹션 영역
+   ========================================= */
 .sys-main {
   flex: 1;
   width: 100%;
@@ -187,7 +210,13 @@ a:hover {
   font-weight: 900;
   letter-spacing: -2px;
   line-height: 1.05;
-  margin: 0 0 24px;
+  margin: 0 0 14px;
+}
+
+.hero-desc {
+  font-size: 15px;
+  font-weight: 700;
+  margin: 0 0 28px;
 }
 
 .btn-create-hompy {
@@ -197,7 +226,9 @@ a:hover {
   box-shadow: var(--shadow-solid);
 }
 
-/* 익명 커뮤니티 게시판 UI */
+/* =========================================
+3. 익명 커뮤니티 게시판 UI
+   ========================================= */
 .board-toolbar {
   display: flex;
   justify-content: space-between;
@@ -223,6 +254,10 @@ a:hover {
   cursor: pointer;
 }
 
+.tag-tab:hover {
+  background-color: var(--accent-yellow);
+}
+
 .tag-tab.active {
   background-color: var(--ink-black);
   color: var(--bg-beige);
@@ -243,21 +278,27 @@ a:hover {
 }
 
 .brutal-table th {
-  background-color: var(--bg-beige);
+  background-color: var(--bg-beige-sub);
   font-weight: 900;
   font-size: 13px;
+}
+
+.brutal-table tr:hover td {
+  background-color: #FAF8F2;
 }
 
 .tag-badge {
   display: inline-block;
   padding: 2px 8px;
   border: var(--border-thin);
-  background-color: var(--bg-beige);
+  background-color: var(--accent-yellow);
   font-size: 11px;
   font-weight: 900;
 }
 
-/* 모달 UI */
+/* =========================================
+4. 모달 UI (홈피 생성 / 글쓰기·수정 / 상세보기)
+   ========================================= */
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -331,7 +372,9 @@ a:hover {
   margin-bottom: 16px;
 }
 
-/* 홈피 페이지 & 홈피 꾸미기 UI */
+/* =========================================
+5. 홈피 페이지 (컨트롤 바 / 꾸미기 에디터 / 캔버스 / 방명록)
+   ========================================= */
 .hompy-control-bar {
   background-color: var(--surface-white);
   border: var(--border-std);
@@ -345,9 +388,10 @@ a:hover {
   gap: 12px;
 }
 
+/* 홈피 꾸미기 UI */
 .editor-panel {
   display: none;
-  background-color: var(--bg-beige);
+  background-color: var(--bg-beige-sub);
   border: var(--border-std);
   box-shadow: var(--shadow-solid);
   padding: 18px;
@@ -371,7 +415,7 @@ a:hover {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background-color: var(--surface-white);
+  background-color: var(--accent-yellow);
   border: var(--border-std);
   padding: 5px 10px;
   font-weight: 900;
@@ -397,8 +441,8 @@ a:hover {
   height: 230px;
   padding: 12px;
   border: var(--border-std);
-  background-color: var(--surface-white);
-  color: var(--ink-black);
+  background-color: #161616;
+  color: #F4F1EA;
   font-family: var(--font-mono);
   font-size: 13px;
   line-height: 1.45;
@@ -412,6 +456,16 @@ a:hover {
   box-shadow: var(--shadow-solid);
   background-color: var(--surface-white);
   margin-bottom: 28px;
+}
+
+.canvas-status-bar {
+  background-color: var(--ink-black);
+  color: var(--bg-beige);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 5px 12px;
+  display: flex;
+  justify-content: space-between;
 }
 
 .user-custom-iframe {
@@ -443,12 +497,18 @@ a:hover {
 .guestbook-item {
   border-top: var(--border-thin);
   padding: 11px 4px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
 }
 
-/* 3. 푸터 영역 */
+/* =========================================
+6. 푸터 영역
+   ========================================= */
 .sys-footer {
   width: 100%;
-  background-color: var(--bg-beige);
+  background-color: var(--bg-beige-sub);
   border-top: var(--border-std);
   padding: 18px 24px;
   font-size: 12px;
@@ -467,7 +527,7 @@ a:hover {
 .footer-security-badge {
   padding: 3px 7px;
   border: var(--border-thin);
-  background-color: var(--surface-white);
+  background-color: var(--accent-yellow);
   font-family: var(--font-mono);
   font-weight: 800;
   font-size: 11px;
